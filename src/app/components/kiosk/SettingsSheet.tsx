@@ -14,10 +14,55 @@ interface SettingsSheetProps {
     zoom: number;
     setZoom: (z: number) => void;
     zoomPinned: boolean;
+    animate: boolean;
+    setAnimate: (on: boolean) => void;
+    animatePinned: boolean;
     portrait?: boolean;
 }
 
 const ZOOM_LABEL: Readonly<Record<number, string>> = { 8: 'City', 7: 'County', 6: 'Region', 5: 'Country' };
+
+interface Choice<T> {
+    value: T;
+    label: string;
+}
+
+// A row of pill radios; a pinned row is read-only with its choice still lit.
+function PillChoice<T>(p: { label: string; options: readonly Choice<T>[]; value: T; onChange: (v: T) => void; pinned: boolean }) {
+    return (
+        <div role="radiogroup" aria-label={p.label} style={{ display: 'flex', gap: u(8) }}>
+            {p.options.map((o) => {
+                const on = o.value === p.value;
+                return (
+                    <button
+                        key={o.label}
+                        role="radio"
+                        aria-checked={on}
+                        disabled={p.pinned}
+                        onClick={() => p.onChange(o.value)}
+                        style={{
+                            flex: 1,
+                            fontSize: u(15),
+                            padding: `${u(8)} 0`,
+                            borderRadius: 999,
+                            background: on ? 'var(--ok-bg)' : 'var(--card)',
+                            color: on ? 'var(--ok-fg)' : 'var(--ink-sub)',
+                            opacity: p.pinned && !on ? 0.5 : 1,
+                        }}
+                    >
+                        {o.label}
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+const ZOOM_CHOICES: readonly Choice<number>[] = ZOOM_LEVELS.map((z) => ({ value: z, label: ZOOM_LABEL[z] ?? String(z) }));
+const ANIMATE_CHOICES: readonly Choice<boolean>[] = [
+    { value: true, label: 'On' },
+    { value: false, label: 'Off' },
+];
 
 function PinnedNote() {
     return <p style={{ fontSize: u(15), color: 'var(--ink-muted)' }}>Pinned by the URL — edit the kiosk link to change it.</p>;
@@ -74,29 +119,13 @@ export default function SettingsSheet(p: SettingsSheetProps) {
             </section>
             <section style={{ display: 'flex', flexDirection: 'column', gap: u(10) }}>
                 <h2 style={eyebrow}>MAP ZOOM</h2>
-                <div role="radiogroup" aria-label="Map zoom" style={{ display: 'flex', gap: u(8) }}>
-                    {ZOOM_LEVELS.map((z) => (
-                        <button
-                            key={z}
-                            role="radio"
-                            aria-checked={p.zoom === z}
-                            disabled={p.zoomPinned}
-                            onClick={() => p.setZoom(z)}
-                            style={{
-                                flex: 1,
-                                fontSize: u(15),
-                                padding: `${u(8)} 0`,
-                                borderRadius: 999,
-                                background: p.zoom === z ? 'var(--ok-bg)' : 'var(--card)',
-                                color: p.zoom === z ? 'var(--ok-fg)' : 'var(--ink-sub)',
-                                opacity: p.zoomPinned && p.zoom !== z ? 0.5 : 1,
-                            }}
-                        >
-                            {ZOOM_LABEL[z] ?? z}
-                        </button>
-                    ))}
-                </div>
+                <PillChoice label="Map zoom" options={ZOOM_CHOICES} value={p.zoom} onChange={p.setZoom} pinned={p.zoomPinned} />
                 {p.zoomPinned && <PinnedNote />}
+            </section>
+            <section style={{ display: 'flex', flexDirection: 'column', gap: u(10) }}>
+                <h2 style={eyebrow}>RAIN ANIMATION</h2>
+                <PillChoice label="Rain animation" options={ANIMATE_CHOICES} value={p.animate} onChange={p.setAnimate} pinned={p.animatePinned} />
+                {p.animatePinned && <PinnedNote />}
             </section>
             <button
                 onClick={onClose}

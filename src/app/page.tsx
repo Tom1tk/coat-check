@@ -12,6 +12,7 @@ import { u } from './components/kiosk/units';
 import { useLocation } from './hooks/useLocation';
 import { useKioskParams } from './hooks/useKioskParams';
 import { useZoom } from './hooks/useZoom';
+import { useRadarMotion } from './hooks/useRadarMotion';
 import { useWeather } from './hooks/useWeather';
 import { useMood } from './hooks/useMood';
 import { useScheduler } from './hooks/useScheduler';
@@ -38,6 +39,7 @@ export default function Home() {
   const stored = useLocation();
   const location = params.location ?? stored.location;
   const { zoom, setZoom } = useZoom(params.zoom);
+  const { animate, setAnimate } = useRadarMotion(params.radarStill);
   // null until toggled: follows `?settings`, which only arrives after hydration.
   const [settingsToggled, setSettingsOpen] = useState<boolean | null>(null);
   const settingsOpen = settingsToggled ?? params.settings;
@@ -106,6 +108,7 @@ export default function Home() {
         legendTarget={legend}
         dark={mood?.dark ?? false}
         tint={mood ? paletteFor(mood.mood, mood.dark).tokens['map-tint'] : null}
+        animate={animate}
       />
 
       {!view && <LoadingScreen chip={<StatusChip status={status} />} />}
@@ -149,6 +152,9 @@ export default function Home() {
         zoom={zoom}
         setZoom={setZoom}
         zoomPinned={params.zoom !== null}
+        animate={animate}
+        setAnimate={setAnimate}
+        animatePinned={params.radarStill}
         portrait={portrait}
       />
     </main>

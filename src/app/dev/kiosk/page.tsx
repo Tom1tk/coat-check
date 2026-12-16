@@ -48,6 +48,7 @@ function DevKiosk() {
     const padding = useMapPadding(panel, bottom, portrait);
     const [settings, setSettings] = useState(() => params.has('settings'));
     const [zoom, setZoom] = useState(8);
+    const [animate, setAnimate] = useState(true);
     const newest = { time: Math.floor(now.getTime() / 600_000) * 600, path: '', host: '' };
     const legend = <RadarTimestamp frame={{ ...newest, time: newest.time - 2400 }} newest={newest} />;
 
@@ -96,6 +97,9 @@ function DevKiosk() {
                 zoom={zoom}
                 setZoom={setZoom}
                 zoomPinned={false}
+                animate={animate}
+                setAnimate={setAnimate}
+                animatePinned={false}
                 portrait={portrait}
             />
         </div>

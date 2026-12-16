@@ -34,6 +34,8 @@ interface RainViewerBackgroundProps {
   // the colour washed over it, below the radar.
   dark?: boolean;
   tint?: string | null;
+  // Loop the radar frames (the rain animation setting); off shows the newest.
+  animate?: boolean;
 }
 
 const NO_PADDING: MapPadding = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -107,19 +109,15 @@ function removeFrameLayer(map: MapInstance, frame: RadarFrame) {
 const isFrameLoaded = (map: MapInstance, f: RadarFrame) =>
   Boolean(map.getSource(frameSourceId(f))) && map.isSourceLoaded(frameSourceId(f));
 
-// `?radar=still` (kiosk config) or reduced motion → newest frame only, no loop.
-function prefersStillRadar(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    new URLSearchParams(window.location.search).get("radar") === "still" ||
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
-  );
-}
-
 // Keeps one map layer per radar frame in step with `frames`, boots them in
-// gradually, and loops through the loaded ones. Returns the visible frame.
-function useRadarLoop(map: MapInstance | null, isLoaded: boolean, frames: RadarFrame[] | null) {
-  const [still] = useState(prefersStillRadar);
+// gradually, and loops through the loaded ones. `still` (the rain animation
+// setting off) keeps only the newest frame, with no loop. Returns the visible frame.
+function useRadarLoop(
+  map: MapInstance | null,
+  isLoaded: boolean,
+  frames: RadarFrame[] | null,
+  still: boolean
+) {
   const onMap = useRef<RadarFrame[]>([]); // oldest → newest
   const pending = useRef<RadarFrame[]>([]); // waiting for gradual boot, newest first
   const visible = useRef<RadarFrame | null>(null);
@@ -286,6 +284,7 @@ function RainOverlayLayer({
   fallbackStamp,
   padding,
   legendTarget,
+  animate,
 }: {
   location: { latitude: number; longitude: number };
   onLoaded?: () => void;
@@ -294,6 +293,7 @@ function RainOverlayLayer({
   fallbackStamp: number;
   padding: MapPadding;
   legendTarget: HTMLElement | null;
+  animate: boolean;
 }) {
   const { map, isLoaded } = useMap();
 
@@ -304,7 +304,7 @@ function RainOverlayLayer({
     onLoaded?.();
   }, [map, isLoaded, onLoaded]);
 
-  const { shown, newest } = useRadarLoop(map, isLoaded, Array.isArray(radar) ? radar : null);
+  const { shown, newest } = useRadarLoop(map, isLoaded, Array.isArray(radar) ? radar : null, !animate);
   useFallbackLayer(map, isLoaded, radar === "fallback", fallbackStamp);
 
   // Keep the location centred in the area the UI leaves free. setPadding keeps
@@ -532,6 +532,7 @@ function RainViewerBackground({
   legendTarget = null,
   dark = false,
   tint = null,
+  animate = true,
 }: RainViewerBackgroundProps): JSX.Element {
   const [mapKey, setMapKey] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -609,6 +610,7 @@ function RainViewerBackground({
           fallbackStamp={fallbackStamp}
           padding={padding}
           legendTarget={legendTarget}
+          animate={animate}
         />
         <LocationMarker location={location} />
       </Map>
@@ -627,7 +629,8 @@ export default React.memo(RainViewerBackground, (prevProps, nextProps) => {
     prevProps.padding === nextProps.padding &&
     prevProps.legendTarget === nextProps.legendTarget &&
     prevProps.dark === nextProps.dark &&
-    prevProps.tint === nextProps.tint
+    prevProps.tint === nextProps.tint &&
+    prevProps.animate === nextProps.animate
     // Intentionally ignoring onLoaded since it doesn't change behavior once called
   );
 });

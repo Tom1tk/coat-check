@@ -47,7 +47,8 @@ Deployed on Vercel at coat-check.vercel.app.
 ## URL params (kiosk setup)
 
 Params pin config and win over localStorage: `lat`, `lon` (+ optional
-`name`), `zoom` (8/7/6/5), `radar=still`. `?settings` opens the settings
+`name`), `zoom` (8/7/6/5), `radar=still` (pins the rain animation off;
+otherwise it's a settings toggle, on by default). `?settings` opens the settings
 sheet; otherwise it opens on a tap of the place name. Invalid params are
 ignored with a `console.warn`.
 
@@ -55,7 +56,7 @@ ignored with a `console.warn`.
 
 - All UI is client components (`'use client'`); no server data fetching
   except the rain-tiles proxy route
-- State persisted to localStorage: location, zoomLevel, forecastCache (last
+- State persisted to localStorage: location, zoomLevel, radarAnimate, forecastCache (last
   good Open-Meteo payload). Data refresh is driven by data age in
   `hooks/useScheduler.ts` — never by reloads or clock boundaries
 - Never build Tailwind class names from template variables — Tailwind can't
